@@ -275,7 +275,7 @@
     </select>
     <hr class="infoSectionDivider" />
     <div id="zoomStatus" class="small">表示倍率：100%</div>
-    <div id="lineWidthStatus" class="small">線の太さ：1.0</div>
+    <div id="lineWidthStatus" class="small">線の太さ：4.0</div>
     <div id="colorModeStatus" class="small">表示モード：反転（黒背景・白線）</div>
     <div id="fileStatus" class="small">読み込み：内蔵サンプル</div>
     <div id="beepStatus" class="small">クリック音：ON</div>
@@ -328,7 +328,7 @@ let orthographicSnapLonEscape=0;
 let orthographicSnapLatEscape=0;
 // 緯度方向の自由回転も、北極点・南極点ちょうどまで動けるようにする。
 // viewBasis() 側で ±90度専用の基底を用意しているため、特異点でも描画できる。
-let zoom=1,lineWidth=1,inverted=true,four=false;
+let zoom=1,lineWidth=4,inverted=true,four=false;
 let preservedFourFreeView=null;
 let drawingPointer=v(0,0,0);
 let drawingStartPoint=null;
@@ -1735,8 +1735,8 @@ function drawSurfaceTrianglesFast(b,viewScale,cx,cy,viewInverted=inverted){
   ctx.save();
   for(const item of projected){
     const blueR=Math.round(4+item.light*22);
-    const blueG=Math.round(16+item.light*42);
-    const blueB=Math.round(62+item.light*86);
+    const blueG=Math.round(62+item.light*86);
+    const blueB=Math.round(16+item.light*42);
     ctx.fillStyle=`rgb(${blueR},${blueG},${blueB})`;
     ctx.beginPath();
     ctx.moveTo(item.pa.x,item.pa.y);
@@ -1801,8 +1801,8 @@ function renderSurfaceTrianglesWithZBuffer(b,viewScale,cx,cy,viewInverted=invert
     // STLの面表示は濃いブルー系のグラデーションにする。
     // showStlSurface がOFFでもZバッファだけは計算し、稜線・隠れ線判定に使う。
     const blueR=Math.round(4+light*22);
-    const blueG=Math.round(16+light*42);
-    const blueB=Math.round(62+light*86);
+    const blueG=Math.round(62+light*86);
+    const blueB=Math.round(16+light*42);
     for(let py=ty0;py<=ty1;py++){
       if((py&31)===0)checkActiveRenderDeadline();
       const y=py+.5;
@@ -3932,7 +3932,10 @@ function base64ToArrayBuffer(base64){
 }
 async function loadEmbeddedDefaultStl(){
   try{
-    const item=EMBEDDED_STL_LIBRARY[0];
+    // 起動時の初期立体は STL/01.stl とする。
+    let defaultIndex=EMBEDDED_STL_LIBRARY.findIndex(it=>it&&it.name==='01.stl');
+    if(defaultIndex<0)defaultIndex=0;
+    const item=EMBEDDED_STL_LIBRARY[defaultIndex];
     if(!item)return;
     const response=await fetch(item.path);
     if(!response.ok)throw new Error(`HTTP ${response.status}: ${item.path}`);
@@ -3943,8 +3946,8 @@ async function loadEmbeddedDefaultStl(){
       // 起動時に自動で読み込むデフォルトSTLは、右上にファイル名を出さない。
       updateModelFileNameDisplay('');
     }
-    currentEmbeddedStlLibraryIndex=0;
-    gamepadEmbeddedStlIndex=0;
+    currentEmbeddedStlLibraryIndex=defaultIndex;
+    gamepadEmbeddedStlIndex=defaultIndex;
     fileStatus.textContent=`読み込み：${item.name} / デフォルトSTL（内蔵）`;
   }catch(err){
     console.error(err);
